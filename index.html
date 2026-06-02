@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sands Aviation FRMP Calculator</title>
+    
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    
+    <!-- Babel for in-browser JSX compilation -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- Icon Components ---
+        const AlertTriangle = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>
+        );
+        const CheckCircle = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+        );
+        const XCircle = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+        );
+        const Info = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+        );
+        const Clock = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+        );
+        const Plane = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.2-1.1.7l-1.3 2.6c-.2.4-.1 1 .3 1.3L9 14l-4 4-3-1c-.4-.1-.9.1-1.1.5l-.6 1.1c-.2.4 0 .9.4 1.1l4.5 2 2 4.5c.2.4.7.6 1.1.4l1.1-.6c.4-.2.6-.7.5-1.1l-1-3 4-4 3.2 6.3c.3.4.9.5 1.3.3l2.6-1.3c.5-.2.8-.6.7-1.1Z"></path></svg>
+        );
+        const Users = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+        );
+        const ShieldAlert = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="M12 8v4"></path><path d="M12 16h.01"></path></svg>
+        );
+        const CalendarDays = ({ className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line><path d="M8 14h.01"></path><path d="M12 14h.01"></path><path d="M16 14h.01"></path><path d="M8 18h.01"></path><path d="M12 18h.01"></path><path d="M16 18h.01"></path></svg>
+        );
+
+        // --- Main Application Component ---
+        function App() {
+            // Input State
+            const [crewType, setCrewType] = useState('normal'); 
+            const [plannedDuty, setPlannedDuty] = useState(14);
+            const [plannedFlight, setPlannedFlight] = useState(8);
+            const [legs, setLegs] = useState(1);
+            const [previousRest, setPreviousRest] = useState(12);
+            const [consecutiveExtended, setConsecutiveExtended] = useState(false);
+            
+            // Cumulative Flight Time State
+            const [flight28Days, setFlight28Days] = useState(60);
+            const [flightYear, setFlightYear] = useState(600);
+
+            // Results State
+            const [results, setResults] = useState({
+                status: 'legal',
+                messages: [],
+                postRestRequired: 8,
+                maxDuty: 16,
+                requiresDeviation: false
+            });
+
+            // Calculation Logic
+            useEffect(() => {
+                let newStatus = 'legal';
+                let newMessages = [];
+                let requiresDeviation = false;
+                let postRestRequired = crewType === 'normal' ? 8 : 10;
+                let maxDuty = crewType === 'normal' ? 16 : 22;
+
+                const isExtendedDuty = crewType === 'augmented' && plannedDuty > 16;
+
+                // 1. Daily Duty Limits
+                if (plannedDuty > maxDuty) {
+                    newStatus = 'violation';
+                    requiresDeviation = true;
+                    newMessages.push({
+                        type: 'error',
+                        text: `Planned duty (${plannedDuty}h) exceeds the maximum allowed for a ${crewType} crew (${maxDuty}h).`
+                    });
+                }
+
+                // 2. Flight Time & Crew Augmentation
+                if (plannedFlight > 12) {
+                    if (crewType === 'normal') {
+                        newStatus = newStatus === 'violation' ? 'violation' : 'warning';
+                        newMessages.push({
+                            type: 'warning',
+                            text: `Flight time exceeds 12h. Augmented crew required UNLESS specifically approved by the COO of Aviation.`
+                        });
+                        if (legs > 3) {
+                            newStatus = 'violation';
+                            requiresDeviation = true;
+                            newMessages.push({
+                                type: 'error',
+                                text: `Normal crew > 12h flight is limited to a maximum of 3 legs. Planned legs: ${legs}.`
+                            });
+                        } else {
+                            newMessages.push({
+                                type: 'info',
+                                text: `Normal crew operating > 12h flight is legally within the maximum 3 leg limit (${legs} planned).`
+                            });
+                        }
+                    }
+                }
+
+                // 3. Pre-Flight Rest Limits
+                let requiredPreRest = crewType === 'normal' ? 8 : 10;
+                if (isExtendedDuty) requiredPreRest = 12;
+                if (consecutiveExtended) requiredPreRest = 24;
+
+                if (previousRest < requiredPreRest) {
+                    newStatus = 'violation';
+                    requiresDeviation = true;
+                    let restReason = isExtendedDuty ? "an extended duty day" : "standard minimum rest";
+                    if (consecutiveExtended) restReason = "consecutive extended duty days";
+                    
+                    newMessages.push({
+                        type: 'error',
+                        text: `Insufficient pre-flight rest. Required: ${requiredPreRest}h (due to ${restReason}), Actual: ${previousRest}h.`
+                    });
+                }
+
+                // 4. Cumulative Flight Time Limits
+                const total28 = parseFloat(flight28Days) + parseFloat(plannedFlight);
+                if (total28 > 100) {
+                    newStatus = 'violation';
+                    requiresDeviation = true;
+                    newMessages.push({
+                        type: 'error',
+                        text: `Exceeds 28-day flight limit (100h). Projected: ${total28}h.`
+                    });
+                }
+                
+                const totalYear = parseFloat(flightYear) + parseFloat(plannedFlight);
+                if (totalYear > 900) {
+                    newStatus = 'violation';
+                    requiresDeviation = true;
+                    newMessages.push({
+                        type: 'error',
+                        text: `Exceeds annual flight limit (900h). Projected: ${totalYear}h.`
+                    });
+                }
+
+                // All clear message
+                if (newStatus === 'legal' && newMessages.length === 0) {
+                    newMessages.push({
+                        type: 'success',
+                        text: 'All duty, flight, and rest requirements are within standard limits.'
+                    });
+                }
+
+                setResults({
+                    status: newStatus,
+                    messages: newMessages,
+                    postRestRequired,
+                    maxDuty,
+                    requiresDeviation
+                });
+
+            }, [crewType, plannedDuty, plannedFlight, legs, previousRest, consecutiveExtended, flight28Days, flightYear]);
+
+
+            // Helper component for message rendering
+            const MessageAlert = ({ msg }) => {
+                const styles = {
+                    error: "bg-red-50 text-red-800 border-red-200",
+                    warning: "bg-amber-50 text-amber-800 border-amber-200",
+                    info: "bg-blue-50 text-blue-800 border-blue-200",
+                    success: "bg-emerald-50 text-emerald-800 border-emerald-200",
+                };
+                
+                const renderIcon = (type) => {
+                    switch(type) {
+                        case 'error': return <XCircle className="w-5 h-5 text-red-600 mt-0.5 mr-3 flex-shrink-0" />;
+                        case 'warning': return <AlertTriangle className="w-5 h-5 text-amber-600 mt-0.5 mr-3 flex-shrink-0" />;
+                        case 'info': return <Info className="w-5 h-5 text-blue-600 mt-0.5 mr-3 flex-shrink-0" />;
+                        case 'success': return <CheckCircle className="w-5 h-5 text-emerald-600 mt-0.5 mr-3 flex-shrink-0" />;
+                        default: return null;
+                    }
+                }
+
+                return (
+                    <div className={`flex items-start p-4 mb-3 border rounded-lg ${styles[msg.type]}`}>
+                        {renderIcon(msg.type)}
+                        <span className="text-sm font-medium">{msg.text}</span>
+                    </div>
+                );
+            };
+
+            return (
+                <div className="min-h-screen p-4 md:p-8">
+                    <div className="max-w-6xl mx-auto space-y-6">
+                        
+                        {/* Header */}
+                        <header className="bg-slate-900 text-white rounded-2xl p-6 md:p-8 shadow-lg flex flex-col md:flex-row justify-between items-start md:items-center">
+                            <div>
+                                <h1 className="text-3xl font-bold flex items-center gap-3">
+                                    <Plane className="w-8 h-8 text-blue-400" />
+                                    Sands Aviation FRMP
+                                </h1>
+                                <p className="text-slate-400 mt-2 text-sm md:text-base">
+                                    Fatigue Risk Management Program: Duty & Flight Time Limit Calculator
+                                </p>
+                            </div>
+                            <div className="mt-4 md:mt-0 bg-slate-800 px-4 py-2 rounded-lg border border-slate-700">
+                                <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Status</span>
+                                <div className="flex items-center gap-2 mt-1">
+                                    <div className={`w-3 h-3 rounded-full ${
+                                        results.status === 'legal' ? 'bg-emerald-500 shadow-[0_0_10px_#10b981]' : 
+                                        results.status === 'warning' ? 'bg-amber-500 shadow-[0_0_10px_#f59e0b]' : 
+                                        'bg-red-500 shadow-[0_0_10px_#ef4444]'
+                                    }`}></div>
+                                    <span className="font-bold uppercase tracking-wide">
+                                        {results.status === 'legal' ? 'Cleared' : results.status === 'warning' ? 'Warning / Action Req.' : 'Limits Exceeded'}
+                                    </span>
+                                </div>
+                            </div>
+                        </header>
+
+                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                            
+                            {/* Inputs Section */}
+                            <div className="lg:col-span-5 space-y-6">
+                                
+                                {/* Mission Parameters */}
+                                <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                                    <div className="bg-slate-100 px-6 py-4 border-b border-slate-200 flex items-center gap-2">
+                                        <Clock className="w-5 h-5 text-slate-600" />
+                                        <h2 className="text-lg font-bold text-slate-800">Mission Parameters</h2>
+                                    </div>
+                                    
+                                    <div className="p-6 space-y-5">
+                                        <div>
+                                            <label className="flex justify-between text-sm font-semibold text-slate-700 mb-2">
+                                                Crew Complement
+                                                <span className="text-xs text-slate-500 font-normal border border-slate-300 rounded px-2 py-0.5">
+                                                    {crewType === 'normal' ? '2 Pilots' : '3+ Pilots'}
+                                                </span>
+                                            </label>
+                                            <div className="flex gap-2">
+                                                <button 
+                                                    onClick={() => setCrewType('normal')}
+                                                    className={`flex-1 py-2.5 px-4 rounded-lg border font-medium text-sm transition-colors flex items-center justify-center gap-2 ${
+                                                        crewType === 'normal' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'
+                                                    }`}
+                                                >
+                                                    <Users className="w-4 h-4" /> Normal
+                                                </button>
+                                                <button 
+                                                    onClick={() => setCrewType('augmented')}
+                                                    className={`flex-1 py-2.5 px-4 rounded-lg border font-medium text-sm transition-colors flex items-center justify-center gap-2 ${
+                                                        crewType === 'augmented' ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'
+                                                    }`}
+                                                >
+                                                    <Users className="w-4 h-4" /> Augmented
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <div className="grid grid-cols-2 gap-4">
+                                            <div>
+                                                <label className="block text-sm font-semibold text-slate-700 mb-2">Planned Duty (Hrs)</label>
+                                                <input 
+                                                    type="number" min="0" step="0.1"
+                                                    value={plannedDuty} onChange={(e) => setPlannedDuty(e.target.value)}
+                                                    className="w-full p-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                                                />
+                                            </div>
+                                            <div>
+                                                <label className="block text-sm font-semibold text-slate-700 mb-2">Planned Flight (Hrs)</label>
+                                                <input 
+                                                    type="number" min="0" step="0.1"
+                                                    value={plannedFlight} onChange={(e) => setPlannedFlight(e.target.value)}
+                                                    className="w-full p-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                                                />
+                                            </div>
+                                        </div>
+
+                                        <div className="grid grid-cols-2 gap-4">
+                                            <div>
+                                                <label className="block text-sm font-semibold text-slate-700 mb-2">Number of Legs</label>
+                                                <input 
+                                                    type="number" min="1" step="1"
+                                                    value={legs} onChange={(e) => setLegs(e.target.value)}
+                                                    className="w-full p-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                                                />
+                                            </div>
+                                            <div>
+                                                <label className="block text-sm font-semibold text-slate-700 mb-2">Prev. Rest (Hrs)</label>
+                                                <input 
+                                                    type="number" min="0" step="0.5"
+                                                    value={previousRest} onChange={(e) => setPreviousRest(e.target.value)}
+                                                    className="w-full p-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                                                />
+                                            </div>
+                                        </div>
+
+                                        {crewType === 'augmented' && plannedDuty > 16 && (
+                                            <div className="bg-amber-50 p-4 rounded-lg border border-amber-200">
+                                                <label className="flex items-center gap-3 cursor-pointer">
+                                                    <input 
+                                                        type="checkbox" 
+                                                        checked={consecutiveExtended}
+                                                        onChange={(e) => setConsecutiveExtended(e.target.checked)}
+                                                        className="w-5 h-5 rounded border-amber-400 text-amber-600 focus:ring-amber-500"
+                                                    />
+                                                    <span className="text-sm font-medium text-amber-900">
+                                                        Is this the 2nd consecutive extended duty day?
+                                                    </span>
+                                                </label>
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+
+                                {/* Cumulative Limits */}
+                                <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                                    <div className="bg-slate-100 px-6 py-4 border-b border-slate-200 flex items-center gap-2">
+                                        <CalendarDays className="w-5 h-5 text-slate-600" />
+                                        <h2 className="text-lg font-bold text-slate-800">Cumulative Flight Time</h2>
+                                    </div>
+                                    <div className="p-6 space-y-4">
+                                        <div>
+                                            <label className="block text-sm font-semibold text-slate-700 mb-2">Current 28-Day Total (Hrs)</label>
+                                            <input 
+                                                type="number" min="0" step="1"
+                                                value={flight28Days} onChange={(e) => setFlight28Days(e.target.value)}
+                                                className="w-full p-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                                            />
+                                            <p className="text-xs text-slate-500 mt-1">Limit: 100 hours</p>
+                                        </div>
+                                        <div>
+                                            <label className="block text-sm font-semibold text-slate-700 mb-2">Current Annual Total (Hrs)</label>
+                                            <input 
+                                                type="number" min="0" step="1"
+                                                value={flightYear} onChange={(e) => setFlightYear(e.target.value)}
+                                                className="w-full p-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                                            />
+                                            <p className="text-xs text-slate-500 mt-1">Limit: 900 hours</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                            </div>
+
+                            {/* Results Section */}
+                            <div className="lg:col-span-7 space-y-6">
+                                
+                                <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden h-full flex flex-col">
+                                    <div className="bg-slate-100 px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+                                        <div className="flex items-center gap-2">
+                                            <ShieldAlert className="w-5 h-5 text-slate-600" />
+                                            <h2 className="text-lg font-bold text-slate-800">Evaluation Results</h2>
+                                        </div>
+                                    </div>
+                                    
+                                    <div className="p-6 flex-1 flex flex-col">
+                                        
+                                        {/* Messages Log */}
+                                        <div className="mb-8 space-y-1">
+                                            <h3 className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-4">Rule Checks</h3>
+                                            {results.messages.map((msg, i) => (
+                                                <MessageAlert key={i} msg={msg} />
+                                            ))}
+                                        </div>
+
+                                        {/* Rest Requirements Summary Panel */}
+                                        <div className="bg-slate-50 rounded-xl p-5 border border-slate-200 mb-8">
+                                            <h3 className="text-sm font-bold text-slate-800 mb-4 border-b pb-2">Minimum Rest Requirements</h3>
+                                            <div className="grid grid-cols-2 gap-6">
+                                                <div>
+                                                    <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Before This Flight</p>
+                                                    <p className="text-2xl font-bold text-slate-800">
+                                                        {crewType === 'augmented' && consecutiveExtended ? '24' : 
+                                                        crewType === 'augmented' && plannedDuty > 16 ? '12' : 
+                                                        crewType === 'normal' ? '8' : '10'} 
+                                                        <span className="text-sm font-normal text-slate-500"> hrs</span>
+                                                    </p>
+                                                </div>
+                                                <div>
+                                                    <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">After This Flight</p>
+                                                    <p className="text-2xl font-bold text-slate-800">
+                                                        {results.postRestRequired} <span className="text-sm font-normal text-slate-500"> hrs</span>
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* Deviation Procedures (Conditional) */}
+                                        {results.requiresDeviation && (
+                                            <div className="mt-auto border-t-2 border-red-200 bg-red-50 p-6 rounded-xl relative overflow-hidden">
+                                                <div className="absolute top-0 right-0 p-4 opacity-10 pointer-events-none">
+                                                    <ShieldAlert className="w-24 h-24 text-red-600" />
+                                                </div>
+                                                <h3 className="text-lg font-bold text-red-800 mb-3 flex items-center gap-2">
+                                                    <AlertTriangle className="w-5 h-5" />
+                                                    Deviations & Extensions Required
+                                                </h3>
+                                                <p className="text-sm text-red-700 mb-4">
+                                                    Operational contingencies require extending duty limits or reducing rest. The following strict protocol must be followed:
+                                                </p>
+                                                <ul className="text-sm text-red-900 space-y-3 font-medium relative z-10">
+                                                    <li className="flex items-start gap-2">
+                                                        <span className="bg-red-200 text-red-800 font-bold rounded-full w-5 h-5 flex items-center justify-center flex-shrink-0 text-xs">1</span>
+                                                        <span><strong>Approval:</strong> Must be granted by the Chief Operating Officer of Aviation OR Executive Director of Operations.</span>
+                                                    </li>
+                                                    <li className="flex items-start gap-2">
+                                                        <span className="bg-red-200 text-red-800 font-bold rounded-full w-5 h-5 flex items-center justify-center flex-shrink-0 text-xs">2</span>
+                                                        <span><strong>Crew Agreement:</strong> Requires specific agreement of ALL members of the aircraft crew.</span>
+                                                    </li>
+                                                    <li className="flex items-start gap-2">
+                                                        <span className="bg-red-200 text-red-800 font-bold rounded-full w-5 h-5 flex items-center justify-center flex-shrink-0 text-xs">3</span>
+                                                        <span><strong>Safety Threshold (Veto):</strong> No deviation permitted if the PIC believes it would be detrimental to safety.</span>
+                                                    </li>
+                                                    <li className="flex items-start gap-2">
+                                                        <span className="bg-red-200 text-red-800 font-bold rounded-full w-5 h-5 flex items-center justify-center flex-shrink-0 text-xs">4</span>
+                                                        <span><strong>Documentation:</strong> Extension must be formally recorded on the <em>Extension to Maximum Flight Duty Time form</em>.</span>
+                                                    </li>
+                                                    {crewType === 'normal' && (
+                                                        <li className="flex items-start gap-2 mt-2 pt-2 border-t border-red-200/50">
+                                                            <span className="bg-red-600 text-white font-bold rounded-full w-5 h-5 flex items-center justify-center flex-shrink-0 text-xs">!</span>
+                                                            <span><strong>Two-Pilot Limit:</strong> Deviations for two-pilot crews are NOT authorized for more than two (2) consecutive duty days.</span>
+                                                        </li>
+                                                    )}
+                                                </ul>
+                                            </div>
+                                        )}
+                                        
+                                        {/* PIC Reminder for legal flights */}
+                                        {!results.requiresDeviation && (
+                                            <div className="mt-auto bg-slate-50 border border-slate-200 p-4 rounded-xl flex items-start gap-3">
+                                                <Info className="w-5 h-5 text-blue-500 flex-shrink-0 mt-0.5" />
+                                                <p className="text-xs text-slate-600">
+                                                    <strong>PIC Discretion:</strong> The Pilot-in-Command (PIC) has the authority to require an augmented crew if they determine it is in the interest of safety, regardless of the planned duty or flight time calculated above.
+                                                </p>
+                                            </div>
+                                        )}
+
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // Render the app to the DOM
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
